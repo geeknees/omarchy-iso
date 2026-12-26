@@ -9,7 +9,7 @@ on:
 permissions: {}
 
 env:
-  TEST_SHA: ad91c6e37df2ac00ddef7b0104f379c89a94cfb6
+  TEST_SHA: 1fa873df30c27c10feadda773bb783792a30bb56
 
 jobs:
   build:
@@ -51,7 +51,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: macbook81-test-iso-ad91c6e3
+          name: macbook81-test-iso-1fa873df
           path: |
             iso/release/*.iso
             iso/release/SHA256SUMS
