@@ -1,0 +1,61 @@
+# ABOUTME: Builds the x86_64 ISO for the MacBook8,1 hardware check of omacom/omarchy-iso#438.
+# ABOUTME: Runs on a disposable GitHub runner with no secrets and an empty token scope.
+name: MacBook8,1 hardware test ISO
+
+on:
+  push:
+    branches: [hwtest/macbook81-iso]
+
+permissions: {}
+
+env:
+  TEST_SHA: ad91c6e37df2ac00ddef7b0104f379c89a94cfb6
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force >/dev/null
+          df -h / /mnt || true
+
+      - name: Check out the exact revision
+        run: |
+          git clone --no-checkout https://github.com/geeknees/omarchy-iso.git iso
+          cd iso
+          git checkout --detach "$TEST_SHA"
+          test "$(git rev-parse HEAD)" = "$TEST_SHA"
+
+      - name: Build
+        working-directory: iso
+        run: ./bin/omarchy-iso-make --arch x86_64 --no-boot-offer
+
+      - name: Record the revision and checksum
+        working-directory: iso
+        run: |
+          test "$(git rev-parse HEAD)" = "$TEST_SHA"
+          git diff --exit-code
+          cd release
+          sudo chown -R "$(id -u):$(id -g)" .
+          ls -l
+          sha256sum -- *.iso | tee SHA256SUMS
+          echo "$TEST_SHA" > REVISION
+          { echo "Revision: \`$TEST_SHA\`"; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Disk space
+        if: always()
+        run: df -h
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macbook81-test-iso-ad91c6e3
+          path: |
+            iso/release/*.iso
+            iso/release/SHA256SUMS
+            iso/release/REVISION
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error
